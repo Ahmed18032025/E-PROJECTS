@@ -76,7 +76,7 @@ async function fetchProducts(collection, res, raw = false) {
         const products = rows.map(formatProduct);
         return res.json(raw ? products : { success: true, collection, products });
     } catch (error) {
-        console.error(`Failed to fetch products from ${collection}:`, error.message);
+        console.error(`Fcts failed to fetch produrom ${collection}:`, error.message);
         return res.status(500).json({ success: false, message: "Failed to fetch products" });
     }
 }
