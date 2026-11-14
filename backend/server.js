@@ -134,7 +134,7 @@ app.post("/api/products/:collection", async (req, res) => {
             [
                 productName.trim(),
                 typeof category === "string" ? category.trim() : "",
-                images[0] || "",
+                JSON.stringify(images[0] || ""),
                 parsedPrice,
                 parsedDiscountPrice,
                 typeof description === "string" ? description.trim() : "",
