@@ -3,14 +3,28 @@ import Header from "../components/Header/Header.jsx";
 import Navbar from "./pages/Navbar.jsx";
 import { Footer } from "../components/Footer/Footer.jsx";
 import "../src/App.css";
+import {Home} from "./pages/Home.jsx";
 
 function App() {
+  const location = window.location.href;
   return (
-    <BrowserRouter>
-      <Header />
-      <Navbar />
-      <Footer />
-    </BrowserRouter>
+    <>
+        <BrowserRouter>
+            {location.includes("/adminLogin") ? (
+                <>
+                    <Navbar />
+                    <Footer />
+                </>
+            ) : (
+                <>
+                    <Header />
+                    <Home />
+                    <Navbar />
+                    <Footer />
+                </>
+            )}
+        </BrowserRouter>
+    </>
   );
 }
 export default App;

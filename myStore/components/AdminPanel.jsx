@@ -153,177 +153,119 @@ function AdminPanel() {
         fontSize: "14px"
     };
 
-    return (
+  
+return (
+    <div>
+        <h2>Admin Panel - Add Product</h2>
 
-        <div style={{
-            maxWidth: "650px",
-            margin: "40px auto",
-            padding: "30px",
-            backgroundColor: "#ffffff",
-            borderRadius: "12px",
-            boxShadow: "0 4px 15px #0002"
-        }}>
+        <form onSubmit={handleSubmit}>
 
-            <h2 style={{
-                textAlign: "center",
-                marginBottom: "25px",
-                color: "#171717"
-            }}>
-                Admin Panel - Add Product
-            </h2>
+            <label>Product Name</label>
+            <input
+                type="text"
+                name="productName"
+                value={product.productName}
+                onChange={handleChange}
+                required
+            />
 
-            <form onSubmit={handleSubmit}>
+            <br /><br />
 
-                <label style={labelStyle}>Product Name</label>
+            <label>Category</label>
+            <select
+                name="category"
+                value={product.category}
+                onChange={handleChange}
+            >
+                <option>T-Shirts</option>
+                <option>Shirts</option>
+                <option>Jeans</option>
+                <option>Trousers</option>
+                <option>Jackets</option>
+            </select>
 
-                <input
-                    style={inputStyle}
-                    type="text"
-                    name="productName"
-                    value={product.productName}
-                    onChange={handleChange}
-                    placeholder="Enter product name"
-                    required
-                />
+            <br /><br />
 
-                <label style={labelStyle}>Category</label>
+            <label>Product Image URLs</label>
+            <input
+                type="text"
+                name="productImg"
+                value={product.productImg}
+                onChange={handleChange}
+            />
 
-                <select
-                    style={inputStyle}
-                    name="category"
-                    value={product.category}
-                    onChange={handleChange}
-                >
-                    <option>T-Shirts</option>
-                    <option>Shirts</option>
-                    <option>Jeans</option>
-                    <option>Trousers</option>
-                    <option>Jackets</option>
-                </select>
+            <br /><br />
 
-                <label style={labelStyle}>Product Image URLs</label>
+            <label>Original Price</label>
+            <input
+                type="number"
+                name="price"
+                value={product.price}
+                onChange={handleChange}
+                required
+            />
 
-                <input
-                    style={inputStyle}
-                    type="text"
-                    name="productImg"
-                    value={product.productImg}
-                    onChange={handleChange}
-                    placeholder="Image URL 1, Image URL 2"
-                />
+            <br /><br />
 
-                <label style={labelStyle}>Original Price (₹)</label>
+            <label>Discount Price</label>
+            <input
+                type="number"
+                name="discountPrice"
+                value={product.discountPrice}
+                onChange={handleChange}
+            />
 
-                <input
-                    style={inputStyle}
-                    type="number"
-                    name="price"
-                    value={product.price}
-                    onChange={handleChange}
-                    placeholder="Enter original price"
-                    min="0.01"
-                    step="0.01"
-                    required
-                />
+            <br /><br />
 
-                <label style={labelStyle}>Discount Price (₹)</label>
+            <label>Description</label>
+            <textarea
+                name="description"
+                value={product.description}
+                onChange={handleChange}
+            />
 
-                <input
-                    style={inputStyle}
-                    type="number"
-                    name="discountPrice"
-                    value={product.discountPrice}
-                    onChange={handleChange}
-                    placeholder="Enter discount price"
-                    min="0"
-                    step="0.01"
-                />
+            <br /><br />
 
-                <label style={labelStyle}>Description</label>
+            <label>Available Sizes</label>
+            <input
+                type="text"
+                name="sizes"
+                value={product.sizes}
+                onChange={handleChange}
+            />
 
-                <textarea
-                    style={{
-                        ...inputStyle,
-                        height: "100px",
-                        resize: "vertical"
-                    }}
-                    name="description"
-                    value={product.description}
-                    onChange={handleChange}
-                    placeholder="Enter product description"
-                />
+            <br /><br />
 
-                <label style={labelStyle}>Available Sizes</label>
+            <label>SKU</label>
+            <input
+                type="text"
+                name="sku"
+                value={product.sku}
+                onChange={handleChange}
+            />
 
-                <input
-                    style={inputStyle}
-                    type="text"
-                    name="sizes"
-                    value={product.sizes}
-                    onChange={handleChange}
-                    placeholder="S, M, L, XL"
-                />
+            <br /><br />
 
-                <label style={labelStyle}>SKU</label>
+            <label>Stock Quantity</label>
+            <input
+                type="number"
+                name="stock"
+                value={product.stock}
+                onChange={handleChange}
+                min="0"
+                required
+            />
 
-                <input
-                    style={inputStyle}
-                    type="text"
-                    name="sku"
-                    value={product.sku}
-                    onChange={handleChange}
-                    placeholder="Enter unique SKU"
-                />
+            <br /><br />
 
-                <label style={labelStyle}>Stock Quantity</label>
+            <button type="submit" disabled={loading}>
+                {loading ? "Adding Product..." : "Add Product"}
+            </button>
 
-                <input
-                    style={inputStyle}
-                    type="number"
-                    name="stock"
-                    value={product.stock}
-                    onChange={handleChange}
-                    placeholder="Enter stock quantity"
-                    min="0"
-                    step="1"
-                    required
-                />
+        </form>
 
-                <button
-                    type="submit"
-                    disabled={loading}
-                    style={{
-                        width: "100%",
-                        padding: "14px",
-                        backgroundColor: loading ? "#777" : "#171717",
-                        color: "white",
-                        border: "none",
-                        borderRadius: "6px",
-                        fontSize: "16px",
-                        cursor: loading ? "not-allowed" : "pointer",
-                        fontWeight: "bold"
-                    }}
-                >
-                    {loading ? "Adding Product..." : "Add Product"}
-                </button>
-
-            </form>
-
-            {message && (
-
-                <p style={{
-                    textAlign: "center",
-                    marginTop: "20px",
-                    color: message.startsWith("Error") ? "red" : "green",
-                    fontWeight: "bold"
-                }}>
-                    {message}
-                </p>
-
-            )}
-
-        </div>
-    );
-}
+        {message && <p>{message}</p>}
+    </div>
+);}
 
 export default AdminPanel;

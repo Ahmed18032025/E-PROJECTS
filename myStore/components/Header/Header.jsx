@@ -50,7 +50,12 @@ function Header() {
           </div>
         )}
       </div>
-
+      <button className="login-button">
+        <Link to="/login">Login</Link>
+      </button>
+      <button className="signup-button">
+        <Link to="/signup">Sign Up</Link>
+      </button>
       {/* Header Actions */}
      
     </header>
