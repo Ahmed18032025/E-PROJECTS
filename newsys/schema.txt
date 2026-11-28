@@ -1,0 +1,178 @@
+
+-- =========================================
+-- DATABASE 1: USERS
+-- =========================================
+
+CREATE DATABASE IF NOT EXISTS users;
+
+USE users;
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- =========================================
+-- DATABASE 2: ADMIN
+-- =========================================
+
+CREATE DATABASE IF NOT EXISTS admin;
+
+USE admin;
+
+CREATE TABLE IF NOT EXISTS admins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('super_admin', 'admin') DEFAULT 'admin',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- =========================================
+-- DATABASE 3: PRODUCTS
+-- =========================================
+
+CREATE DATABASE IF NOT EXISTS `2026`;
+
+USE `2026`;
+
+
+-- MEN COLLECTION
+
+CREATE TABLE IF NOT EXISTS men (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    productImg JSON,
+    category VARCHAR(100) NOT NULL,
+    productName VARCHAR(255) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    discountPrice DECIMAL(10,2) DEFAULT NULL,
+    description TEXT,
+    sizes JSON,
+    sku VARCHAR(100) UNIQUE,
+    stock INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- WOMEN COLLECTION
+
+CREATE TABLE IF NOT EXISTS women (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    productImg JSON,
+    category VARCHAR(100) NOT NULL,
+    productName VARCHAR(255) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    discountPrice DECIMAL(10,2) DEFAULT NULL,
+    description TEXT,
+    sizes JSON,
+    sku VARCHAR(100) UNIQUE,
+    stock INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- KIDS COLLECTION
+
+CREATE TABLE IF NOT EXISTS kids (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    productImg JSON,
+    category VARCHAR(100) NOT NULL,
+    productName VARCHAR(255) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    discountPrice DECIMAL(10,2) DEFAULT NULL,
+    description TEXT,
+    sizes JSON,
+    sku VARCHAR(100) UNIQUE,
+    stock INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- BOYS COLLECTION
+
+CREATE TABLE IF NOT EXISTS boys (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    productImg JSON,
+    category VARCHAR(100) NOT NULL,
+    productName VARCHAR(255) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    discountPrice DECIMAL(10,2) DEFAULT NULL,
+    description TEXT,
+    sizes JSON,
+    sku VARCHAR(100) UNIQUE,
+    stock INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- =========================================
+-- VERIFY DATABASE TABLES
+-- =========================================
+
+USE users;
+SHOW TABLES;
+
+USE admin;
+SHOW TABLES;
+
+USE `2026`;
+SHOW TABLES;
+
+
+JSON
+{
+  "productName": "Men Cotton T-Shirt",
+  "category": "T-Shirts",
+  "productImg": [
+    "image1.jpg",
+    "image2.jpg"
+  ],
+  "price": 999,
+  "discountPrice": 799,
+  "description": "Premium cotton T-shirt",
+  "sizes": ["S", "M", "L", "XL"],
+  "sku": "MEN-TS-001",
+  "stock": 50
+}
+
+
+DBMS
+
+const userDB = mysql.createPool({
+    host: "localhost",
+    user: "root",
+    password: process.env.DB_PASSWORD,
+    database: "users"
+});
+
+const adminDB = mysql.createPool({
+    host: "localhost",
+    user: "root",
+    password: process.env.DB_PASSWORD,
+    database: "admin"
+});
+
+const db = mysql.createPool({
+    host: "localhost",
+    user: "root",
+    password: process.env.DB_PASSWORD,
+    database: "2026"
+});

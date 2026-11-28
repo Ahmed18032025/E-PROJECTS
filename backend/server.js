@@ -5,11 +5,27 @@ const cors = require("cors");
 
 const app = express();
 
+const PORT = 5000;
+
 const collections = ["men", "women", "kids", "boys"];
 
-app.use(cors());
-app.use(express.json());
+// ==================================
+// MIDDLEWARE
+// ==================================
 
+const corsOptions = {
+    origin: [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+};
+
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
+
+app.use(express.json({ limit: "2mb" }));
 
 // ==================================
 // DATABASE CONNECTION POOLS
@@ -33,7 +49,7 @@ const adminDB = mysql.createPool({
     connectionLimit: 10
 });
 
-// 2026 DATABASE
+// PRODUCTS DATABASE
 const db = mysql.createPool({
     host: "localhost",
     user: "root",
@@ -41,7 +57,6 @@ const db = mysql.createPool({
     database: "2026",
     connectionLimit: 10
 });
-
 
 // ==================================
 // CHECK DATABASE CONNECTIONS
@@ -61,12 +76,29 @@ async function connectToDatabase() {
 
     } catch (error) {
 
-        console.error("Database Connection Failed:", error.message);
+        console.error(
+            "Database Connection Failed:",
+            error.message
+        );
+
         process.exit(1);
 
     }
+
 }
 
+// ==================================
+// HEALTH CHECK
+// ==================================
+
+app.get("/", (req, res) => {
+
+    res.json({
+        success: true,
+        message: "Express Server Running"
+    });
+
+});
 
 // ==================================
 // USER LOGIN API
@@ -79,10 +111,12 @@ app.post("/login", async (req, res) => {
         const { email, password } = req.body;
 
         if (!email || !password) {
+
             return res.status(400).json({
                 success: false,
                 message: "Please fill all fields"
             });
+
         }
 
         const [rows] = await userDB.execute(
@@ -93,35 +127,42 @@ app.post("/login", async (req, res) => {
         if (rows.length > 0) {
 
             return res.json({
+
                 success: true,
+
                 message: "Login Successful",
+
                 user: {
                     email: rows[0].email
                 }
-            });
 
-        } else {
-
-            return res.json({
-                success: false,
-                message: "Invalid Email or Password"
             });
 
         }
 
+        return res.status(401).json({
+
+            success: false,
+
+            message: "Invalid Email or Password"
+
+        });
+
     } catch (error) {
 
-        console.log("Login Error:", error.message);
+        console.error("Login Error:", error.message);
 
-        res.status(500).json({
+        return res.status(500).json({
+
             success: false,
-            message: "Server Error"
+
+            message: "Login Server Error"
+
         });
 
     }
 
 });
-
 
 // ==================================
 // PARSE LIST FUNCTION
@@ -130,7 +171,11 @@ app.post("/login", async (req, res) => {
 function parseList(value) {
 
     if (Array.isArray(value)) {
-        return value.map((item) => String(item).trim()).filter(Boolean);
+
+        return value
+            .map(item => String(item).trim())
+            .filter(Boolean);
+
     }
 
     if (typeof value !== "string" || !value.trim()) {
@@ -142,16 +187,25 @@ function parseList(value) {
         const parsed = JSON.parse(value);
 
         if (Array.isArray(parsed)) {
-            return parsed.map((item) => String(item).trim()).filter(Boolean);
+
+            return parsed
+                .map(item => String(item).trim())
+                .filter(Boolean);
+
         }
 
     } catch {
-        // Existing rows may store comma-separated values.
+
+        // Handle comma-separated values
+
     }
 
-    return value.split(",").map((item) => item.trim()).filter(Boolean);
-}
+    return value
+        .split(",")
+        .map(item => item.trim())
+        .filter(Boolean);
 
+}
 
 // ==================================
 // FORMAT PRODUCT FUNCTION
@@ -160,13 +214,16 @@ function parseList(value) {
 function formatProduct(product) {
 
     return {
+
         ...product,
-        productImg: parseList(product.productImg)[0] || "",
+
+        productImg: parseList(product.productImg),
+
         sizes: parseList(product.sizes)
+
     };
 
 }
-
 
 // ==================================
 // FETCH PRODUCTS FUNCTION
@@ -177,8 +234,11 @@ async function fetchProducts(collection, res, raw = false) {
     if (!collections.includes(collection)) {
 
         return res.status(404).json({
+
             success: false,
+
             message: "Collection not found"
+
         });
 
     }
@@ -192,39 +252,72 @@ async function fetchProducts(collection, res, raw = false) {
         const products = rows.map(formatProduct);
 
         return res.json(
-            raw ? products : { success: true, collection, products }
+
+            raw
+                ? products
+                : {
+                    success: true,
+                    collection,
+                    products
+                }
+
         );
 
     } catch (error) {
 
-        console.error(`Failed to fetch products from ${collection}:`, error.message);
+        console.error(
+            `Fetch Error (${collection}):`,
+            error.message
+        );
 
         return res.status(500).json({
+
             success: false,
+
             message: "Failed to fetch products"
+
         });
 
     }
 
 }
 
-
 // ==================================
 // GET PRODUCT APIs
 // ==================================
 
-app.get("/men", (req, res) =>
-    fetchProducts("men", res, true)
-);
+app.get("/men", (req, res) => {
 
-app.get("/women", (req, res) =>
-    fetchProducts("women", res, true)
-);
+    fetchProducts("men", res, true);
 
-app.get("/api/products/:collection", (req, res) =>
-    fetchProducts(req.params.collection.toLowerCase(), res)
-);
+});
 
+app.get("/women", (req, res) => {
+
+    fetchProducts("women", res, true);
+
+});
+
+app.get("/kids", (req, res) => {
+
+    fetchProducts("kids", res, true);
+
+});
+
+app.get("/boys", (req, res) => {
+
+    fetchProducts("boys", res, true);
+
+});
+
+// Dynamic GET API
+app.get("/api/products/:collection", (req, res) => {
+
+    const collection = req.params.collection.toLowerCase();
+
+    fetchProducts(collection, res);
+
+});
 
 // ==================================
 // ADD PRODUCT API
@@ -234,11 +327,15 @@ app.post("/api/products/:collection", async (req, res) => {
 
     const collection = req.params.collection.toLowerCase();
 
+    // Check collection
     if (!collections.includes(collection)) {
 
         return res.status(404).json({
+
             success: false,
+
             message: "Collection not found"
+
         });
 
     }
@@ -255,71 +352,207 @@ app.post("/api/products/:collection", async (req, res) => {
         stock
     } = req.body;
 
+    // ==================================
+    // VALIDATION
+    // ==================================
+
     const parsedPrice = Number(price);
 
     const parsedDiscountPrice =
-        discountPrice === undefined || discountPrice === null || discountPrice === ""
+        discountPrice === undefined ||
+        discountPrice === null ||
+        discountPrice === ""
             ? null
             : Number(discountPrice);
 
-    const parsedStock = stock === undefined || stock === "" ? 0 : Number(stock);
+    const parsedStock =
+        stock === undefined || stock === ""
+            ? 0
+            : Number(stock);
 
     if (
-        typeof productName !== "string" || !productName.trim() ||
-        !Number.isFinite(parsedPrice) || parsedPrice < 0 ||
-        (parsedDiscountPrice !== null &&
-            (!Number.isFinite(parsedDiscountPrice) || parsedDiscountPrice < 0)) ||
-        !Number.isInteger(parsedStock) || parsedStock < 0
+        typeof productName !== "string" ||
+        !productName.trim() ||
+
+        typeof category !== "string" ||
+        !category.trim() ||
+
+        !Number.isFinite(parsedPrice) ||
+        parsedPrice <= 0 ||
+
+        (
+            parsedDiscountPrice !== null &&
+            (
+                !Number.isFinite(parsedDiscountPrice) ||
+                parsedDiscountPrice < 0 ||
+                parsedDiscountPrice > parsedPrice
+            )
+        ) ||
+
+        !Number.isInteger(parsedStock) ||
+        parsedStock < 0
     ) {
 
         return res.status(400).json({
+
             success: false,
-            message: "Enter a product name, valid prices, and a non-negative whole-number stock quantity"
+
+            message: "Invalid product details or price or stock"
+
         });
 
     }
 
+    // Check field lengths
+    if (
+        productName.trim().length > 255 ||
+        category.trim().length > 100 ||
+        (sku && sku.trim().length > 100)
+    ) {
+
+        return res.status(400).json({
+
+            success: false,
+
+            message: "Product name, category or SKU exceeds allowed length"
+
+        });
+
+    }
+
+    // Prepare JSON values
     const images = parseList(productImg);
+
     const availableSizes = parseList(sizes);
 
     try {
 
+        // ==================================
+        // INSERT INTO MYSQL
+        // ==================================
+
         const [result] = await db.execute(
+
             `INSERT INTO \`${collection}\`
-            (productName, category, productImg, price, discountPrice,
-            description, sizes, sku, stock)
+            (
+                productImg,
+                category,
+                productName,
+                price,
+                discountPrice,
+                description,
+                sizes,
+                sku,
+                stock
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+
             [
+
+                JSON.stringify(images),
+
+                category.trim(),
+
                 productName.trim(),
-                typeof category === "string" ? category.trim() : "",
-                JSON.stringify(images[0] || ""),
+
                 parsedPrice,
+
                 parsedDiscountPrice,
-                typeof description === "string" ? description.trim() : "",
+
+                typeof description === "string"
+                    ? description.trim()
+                    : "",
+
                 JSON.stringify(availableSizes),
-                typeof sku === "string" ? sku.trim() : "",
+
+                typeof sku === "string" && sku.trim()
+                    ? sku.trim()
+                    : null,
+
                 parsedStock
+
             ]
+
         );
 
+        // ==================================
+        // SUCCESS RESPONSE
+        // ==================================
+
         return res.status(201).json({
+
             success: true,
+
+            message: "Product Added Successfully",
+
             productId: result.insertId
+
         });
 
     } catch (error) {
 
-        console.error(`Failed to add product to ${collection}:`, error.message);
+        console.error("MYSQL INSERT ERROR:", error);
+
+        // Duplicate SKU
+        if (error.code === "ER_DUP_ENTRY") {
+
+            return res.status(409).json({
+
+                success: false,
+
+                message: "This SKU already exists. Please use another SKU."
+
+            });
+
+        }
 
         return res.status(500).json({
+
             success: false,
-            message: "Failed to add product"
+
+            message: error.message
+
         });
 
     }
 
 });
 
+// ==================================
+// GLOBAL ERROR HANDLER
+// ==================================
+
+app.use((err, req, res, next) => {
+
+    console.error("Server Error:", err.message);
+
+    if (err.type === "entity.too.large") {
+
+        return res.status(413).json({
+            success: false,
+            message: "Request body is too large"
+        });
+
+    }
+
+    if (err instanceof SyntaxError && "body" in err) {
+
+        return res.status(400).json({
+            success: false,
+            message: "Invalid JSON request"
+        });
+
+    }
+
+    return res.status(500).json({
+
+        success: false,
+
+        message: "Internal Server Error"
+
+    });
+
+});
 
 // ==================================
 // START SERVER
@@ -329,8 +562,18 @@ async function startServer() {
 
     await connectToDatabase();
 
-    app.listen(5000, () => {
-        console.log("Server running at http://localhost:5000");
+    app.listen(PORT, () => {
+
+        console.log("--------------------------------");
+
+        console.log(
+            `Server running at http://localhost:${PORT}`
+        );
+
+        console.log("CORS enabled for Vite frontend");
+
+        console.log("--------------------------------");
+
     });
 
 }

@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import AdminPanel from "../../components/AdminPanel.jsx";
 
 function AdminLogin() {
 
@@ -13,6 +14,10 @@ function AdminLogin() {
         if (!email || !password) {
             alert("Please enter email and password");
             return;
+        }
+
+        if (email == "sparkzeducation22@gmail.com" && password == "123") {
+             window.location.href = "/AdminPanel";
         }
 
         console.log({

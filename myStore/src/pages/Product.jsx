@@ -1,4 +1,6 @@
+
 import { useParams } from "react-router-dom";
+import { useState } from "react";
 import { MyProduct } from "./MyProduct";
 
 export const Product = () => {
@@ -6,6 +8,16 @@ export const Product = () => {
     const { category } = useParams();
 
     const { products, loading, error } = MyProduct(category);
+
+    const [cart, setCart] = useState([]);
+
+    const addToCart = (item) => {
+
+        setCart((prevCart) => [...prevCart, item]);
+
+        alert("Product added to cart!");
+
+    };
 
     if (loading) return <h2>Loading products...</h2>;
 
@@ -18,6 +30,8 @@ export const Product = () => {
                 {category.charAt(0).toUpperCase() + category.slice(1)}
                 's Collection
             </h1>
+
+            <h3>Cart Items: {cart.length}</h3>
 
             <div style={{
                 display: "grid",
@@ -50,6 +64,22 @@ export const Product = () => {
                         </h3>
 
                         <p>{item.description}</p>
+
+                        <button
+                            onClick={() => addToCart(item)}
+                            style={{
+                                width: "100%",
+                                padding: "12px",
+                                backgroundColor: "#222",
+                                color: "white",
+                                border: "none",
+                                borderRadius: "5px",
+                                cursor: "pointer",
+                                fontSize: "16px"
+                            }}
+                        >
+                            Add to Cart
+                        </button>
 
                     </div>
 

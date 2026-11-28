@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { API_URL } from "../src/services/api.js";
+import { API_URL } from "../services/api.js";
 
 function AdminPanel() {
 
@@ -22,78 +22,100 @@ function AdminPanel() {
 
     // Handle input changes
     const handleChange = (e) => {
+
         const { name, value } = e.target;
 
         setProduct((prev) => ({
             ...prev,
             [name]: value
         }));
+
     };
 
     // Submit product
     const handleSubmit = async (e) => {
+
         e.preventDefault();
 
         setMessage("");
 
-        // Validation
         const price = Number(product.price);
-        const discountPrice = product.discountPrice === ""
-            ? null
-            : Number(product.discountPrice);
+
+        const discountPrice =
+            product.discountPrice === ""
+                ? null
+                : Number(product.discountPrice);
 
         const stock = Number(product.stock);
 
+        // Validation
         if (!product.productName.trim()) {
-            setMessage("Error: Product name is required.");
+            setMessage("Product name is required.");
             return;
         }
 
         if (!Number.isFinite(price) || price <= 0) {
-            setMessage("Error: Enter a valid original price.");
+            setMessage("Enter a valid original price.");
             return;
         }
 
         if (
             discountPrice !== null &&
-            (!Number.isFinite(discountPrice) ||
+            (
+                !Number.isFinite(discountPrice) ||
                 discountPrice < 0 ||
-                discountPrice > price)
+                discountPrice > price
+            )
         ) {
-            setMessage("Error: Discount price must be between 0 and original price.");
+            setMessage("Invalid discount price.");
             return;
         }
 
         if (!Number.isInteger(stock) || stock < 0) {
-            setMessage("Error: Enter a valid stock quantity.");
+            setMessage("Enter a valid stock quantity.");
             return;
         }
 
+        if (product.sku.trim().length > 100) {
+            setMessage("SKU cannot exceed 100 characters.");
+            return;
+        }
+
+        // Prepare product data
         const productData = {
-            ...product,
 
             productName: product.productName.trim(),
+
+            category: product.category,
 
             productImg: product.productImg
                 .split(",")
                 .map(url => url.trim())
                 .filter(Boolean),
 
+            price,
+
+            discountPrice,
+
+            description: product.description.trim(),
+
             sizes: product.sizes
                 .split(",")
                 .map(size => size.trim())
                 .filter(Boolean),
 
-            price,
-            discountPrice,
+            sku: product.sku.trim() || null,
+
             stock
+
         };
 
         setLoading(true);
 
         try {
+
             const response = await fetch(
-                `${API_URL}/products/men`,
+                `${API_URL}/api/products/men`,
                 {
                     method: "POST",
 
@@ -105,167 +127,181 @@ function AdminPanel() {
                 }
             );
 
-            // Safely read API response
-            const data = await response.json().catch(() => ({}));
+            const data = await response.json();
 
             if (!response.ok) {
                 throw new Error(
-                    data.message || `Server Error: ${response.status}`
+                    data.message || `HTTP Error ${response.status}`
                 );
             }
 
             setMessage(
-                "Product Added Successfully! ID: " +
-                (data.productId ?? "Created")
+                `Product Added Successfully! ID: ${data.productId}`
             );
 
-            // Reset form
             setProduct({ ...initialProduct });
 
         } catch (error) {
 
-            setMessage(
-                "Error: " + error.message
-            );
+            console.error("Product Error:", error);
+
+            setMessage("Error: " + error.message);
 
         } finally {
 
             setLoading(false);
 
         }
+
     };
 
-    // Common input styling
-    const inputStyle = {
-        width: "100%",
-        padding: "12px",
-        marginTop: "6px",
-        marginBottom: "15px",
-        border: "1px solid #ccc",
-        borderRadius: "6px",
-        boxSizing: "border-box",
-        fontSize: "15px",
-        outline: "none"
-    };
+    return (
 
-    const labelStyle = {
-        fontWeight: "600",
-        fontSize: "14px"
-    };
+        <div style={{ maxWidth: "600px", margin: "30px auto" }}>
 
-  
-return (
-    <div>
-        <h2>Admin Panel - Add Product</h2>
+            <h2>Admin Panel - Add Product</h2>
 
-        <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit}>
 
-            <label>Product Name</label>
-            <input
-                type="text"
-                name="productName"
-                value={product.productName}
-                onChange={handleChange}
-                required
-            />
+                <label>Product Name</label>
 
-            <br /><br />
+                <input
+                    type="text"
+                    name="productName"
+                    value={product.productName}
+                    onChange={handleChange}
+                    required
+                />
 
-            <label>Category</label>
-            <select
-                name="category"
-                value={product.category}
-                onChange={handleChange}
-            >
-                <option>T-Shirts</option>
-                <option>Shirts</option>
-                <option>Jeans</option>
-                <option>Trousers</option>
-                <option>Jackets</option>
-            </select>
+                <br /><br />
 
-            <br /><br />
+                <label>Category</label>
 
-            <label>Product Image URLs</label>
-            <input
-                type="text"
-                name="productImg"
-                value={product.productImg}
-                onChange={handleChange}
-            />
+                <select
+                    name="category"
+                    value={product.category}
+                    onChange={handleChange}
+                >
+                    <option>T-Shirts</option>
+                    <option>Shirts</option>
+                    <option>Jeans</option>
+                    <option>Trousers</option>
+                    <option>Jackets</option>
+                </select>
 
-            <br /><br />
+                <br /><br />
 
-            <label>Original Price</label>
-            <input
-                type="number"
-                name="price"
-                value={product.price}
-                onChange={handleChange}
-                required
-            />
+                <label>Product Image URLs (comma separated)</label>
 
-            <br /><br />
+                <input
+                    type="text"
+                    name="productImg"
+                    value={product.productImg}
+                    onChange={handleChange}
+                    placeholder="URL1, URL2, URL3"
+                />
 
-            <label>Discount Price</label>
-            <input
-                type="number"
-                name="discountPrice"
-                value={product.discountPrice}
-                onChange={handleChange}
-            />
+                <br /><br />
 
-            <br /><br />
+                <label>Original Price</label>
 
-            <label>Description</label>
-            <textarea
-                name="description"
-                value={product.description}
-                onChange={handleChange}
-            />
+                <input
+                    type="number"
+                    name="price"
+                    value={product.price}
+                    onChange={handleChange}
+                    min="0.01"
+                    step="0.01"
+                    required
+                />
 
-            <br /><br />
+                <br /><br />
 
-            <label>Available Sizes</label>
-            <input
-                type="text"
-                name="sizes"
-                value={product.sizes}
-                onChange={handleChange}
-            />
+                <label>Discount Price</label>
 
-            <br /><br />
+                <input
+                    type="number"
+                    name="discountPrice"
+                    value={product.discountPrice}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.01"
+                />
 
-            <label>SKU</label>
-            <input
-                type="text"
-                name="sku"
-                value={product.sku}
-                onChange={handleChange}
-            />
+                <br /><br />
 
-            <br /><br />
+                <label>Description</label>
 
-            <label>Stock Quantity</label>
-            <input
-                type="number"
-                name="stock"
-                value={product.stock}
-                onChange={handleChange}
-                min="0"
-                required
-            />
+                <textarea
+                    name="description"
+                    value={product.description}
+                    onChange={handleChange}
+                />
 
-            <br /><br />
+                <br /><br />
 
-            <button type="submit" disabled={loading}>
-                {loading ? "Adding Product..." : "Add Product"}
-            </button>
+                <label>Available Sizes</label>
 
-        </form>
+                <input
+                    type="text"
+                    name="sizes"
+                    value={product.sizes}
+                    onChange={handleChange}
+                />
 
-        {message && <p>{message}</p>}
-    </div>
-);}
+                <br /><br />
+
+                <label>SKU</label>
+
+                <input
+                    type="text"
+                    name="sku"
+                    value={product.sku}
+                    onChange={handleChange}
+                />
+
+                <br /><br />
+
+                <label>Stock Quantity</label>
+
+                <input
+                    type="number"
+                    name="stock"
+                    value={product.stock}
+                    onChange={handleChange}
+                    min="0"
+                    step="1"
+                    required
+                />
+
+                <br /><br />
+
+                <button type="submit" disabled={loading}>
+
+                    {loading
+                        ? "Adding Product..."
+                        : "Add Product"
+                    }
+
+                </button>
+
+            </form>
+
+            {message && (
+                <p style={{
+                    marginTop: "20px",
+                    color: message.startsWith("Error")
+                        ? "red"
+                        : "green"
+                }}>
+                    {message}
+                </p>
+            )}
+
+        </div>
+
+    );
+
+}
 
 export default AdminPanel;
