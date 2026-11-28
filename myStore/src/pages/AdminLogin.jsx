@@ -17,7 +17,8 @@ function AdminLogin() {
         }
 
         if (email == "sparkzeducation22@gmail.com" && password == "123") {
-             window.location.href = "/AdminPanel";
+             window.location.href = "/admin";
+             $
         }
 
         console.log({
