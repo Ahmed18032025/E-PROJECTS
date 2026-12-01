@@ -1,13 +1,14 @@
-
 const express = require("express");
 const mysql = require("mysql2/promise");
 const cors = require("cors");
+const session = require("express-session");
 
 const app = express();
 
 const PORT = 5000;
 
 const collections = ["men", "women", "kids", "boys"];
+const sessionSecret = "local-development-session-secret";
 
 // ==================================
 // MIDDLEWARE
@@ -19,13 +20,25 @@ const corsOptions = {
         "http://127.0.0.1:5173"
     ],
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"]
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true
 };
 
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 
 app.use(express.json({ limit: "2mb" }));
+app.use(session({
+    name: "admin.sid",
+    secret: sessionSecret,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: false,
+        maxAge: 8 * 60 * 60 * 1000
+    }
+}));
 
 // ==================================
 // DATABASE CONNECTION POOLS
@@ -99,6 +112,123 @@ app.get("/", (req, res) => {
     });
 
 });
+
+// ==================================
+// ADMIN SESSION APIs
+// ==================================
+
+app.post("/api/admin/login", async (req, res, next) => {
+
+    try {
+
+        const { email, password } = req.body;
+
+        if (
+            typeof email !== "string" ||
+            !email.trim() ||
+            typeof password !== "string" ||
+            !password
+        ) {
+
+            return res.status(400).json({
+                success: false,
+                message: "Please enter your email and password"
+            });
+
+        }
+
+        const [rows] = await adminDB.execute(
+            "SELECT id, email, role FROM admins WHERE email = ? AND password = ?",
+            [email.trim(), password]
+        );
+
+        if (rows.length === 0) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+    
+
+        req.session.admin = {
+            id: rows[0].id,
+            email: rows[0].email,
+            role: rows[0].role
+        };
+
+        await new Promise((resolve, reject) => {
+            req.session.save(error => {
+                if (error) {
+                    reject(error);
+                    return;
+                }
+
+                resolve();
+            });
+        });
+
+        return res.json({
+            success: true,
+            message: "Login successful",
+            admin: req.session.admin
+        });
+
+    } catch (error) {
+        return next(error);
+    }
+
+});
+
+app.get("/api/admin/session", (req, res) => {
+
+    if (!req.session.admin) {
+        return res.status(401).json({
+            success: false,
+            message: "Admin login required"
+        });
+    }
+
+    return res.json({
+        success: true,
+        admin: req.session.admin
+    });
+
+});
+
+app.post("/api/admin/logout", (req, res, next) => {
+
+    req.session.destroy(error => {
+        if (error) {
+            return next(error);
+        }
+
+        res.clearCookie("admin.sid", {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: false
+        });
+
+        return res.json({
+            success: true,
+            message: "Logged out"
+        });
+    });
+
+});
+
+function requireAdmin(req, res, next) {
+
+    if (!req.session.admin) {
+        return res.status(401).json({
+            success: false,
+            message: "Admin login required"
+        });
+    }
+
+    return next();
+
+}
 
 // ==================================
 // USER LOGIN API
@@ -323,7 +453,7 @@ app.get("/api/products/:collection", (req, res) => {
 // ADD PRODUCT API
 // ==================================
 
-app.post("/api/products/:collection", async (req, res) => {
+app.post("/api/products/:collection", requireAdmin, async (req, res) => {
 
     const collection = req.params.collection.toLowerCase();
 

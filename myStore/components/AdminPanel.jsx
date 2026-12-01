@@ -1,9 +1,12 @@
 
-import { useState } from "react";
-// import { API_URL } from "../services/api.js";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { API_URL } from "../src/services/api.js";
 
 function AdminPanel() {
 
+    const [authChecking, setAuthChecking] = useState(true);
+    const [authError, setAuthError] = useState("");
     const initialProduct = {
         productName: "",
         category: "T-Shirts",
@@ -19,6 +22,64 @@ function AdminPanel() {
     const [product, setProduct] = useState(initialProduct);
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        let cancelled = false;
+
+        const checkSession = async () => {
+            try {
+                const response = await fetch(`${API_URL}/admin/session`, {
+                    credentials: "include"
+                });
+
+                if (response.status === 401) {
+                    navigate("/adminLogin", { replace: true });
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Unable to verify admin session");
+                }
+
+                if (!cancelled) {
+                    setAuthChecking(false);
+                }
+            } catch (error) {
+                if (!cancelled) {
+                    setAuthError(error.message || "Unable to connect to the server");
+                    setAuthChecking(false);
+                }
+            }
+        };
+
+        checkSession();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [navigate]);
+
+    const handleLogout = async () => {
+        try {
+            const response = await fetch(`${API_URL}/admin/logout`, {
+                method: "POST",
+                credentials: "include"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to log out");
+            }
+
+            navigate("/adminLogin", { replace: true });
+        } catch (error) {
+            setMessage(`Error: ${error.message || "Unable to log out"}`);
+        }
+    };
 
     // Handle input changes
     const handleChange = (e) => {
@@ -115,9 +176,10 @@ function AdminPanel() {
         try {
 
             const response = await fetch(
-                `${API_URL}/api/products/men`,
+                `${API_URL}/products/men`,
                 {
                     method: "POST",
+                    credentials: "include",
 
                     headers: {
                         "Content-Type": "application/json"
@@ -130,6 +192,11 @@ function AdminPanel() {
             const data = await response.json();
 
             if (!response.ok) {
+                if (response.status === 401) {
+                    navigate("/adminLogin", { replace: true });
+                    return;
+                }
+
                 throw new Error(
                     data.message || `HTTP Error ${response.status}`
                 );
@@ -155,11 +222,22 @@ function AdminPanel() {
 
     };
 
+    if (authChecking) {
+        return <p role="status">Checking admin session...</p>;
+    }
+
+    if (authError) {
+        return <p role="alert">Unable to verify admin session: {authError}</p>;
+    }
+
     return (
 
         <div style={{ maxWidth: "600px", margin: "30px auto" }}>
 
-            <h2>Admin Panel - Add Product</h2>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <h2>Admin Panel - Add Product</h2>
+                <button type="button" onClick={handleLogout}>Log out</button>
+            </div>
 
             <form onSubmit={handleSubmit}>
 

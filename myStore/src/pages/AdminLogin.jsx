@@ -1,32 +1,50 @@
 
 import { useState } from "react";
-import AdminPanel from "../../components/AdminPanel.jsx";
+import { useNavigate } from "react-router-dom";
+import { API_URL } from "../services/api.js";
 
 function AdminLogin() {
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
+        setError("");
 
         if (!email || !password) {
-            alert("Please enter email and password");
+            setError("Please enter email and password");
             return;
         }
 
-        if (email == "sparkzeducation22@gmail.com" && password == "123") {
-             window.location.href = "/admin";
-             $
+        setLoading(true);
+
+        try {
+            const response = await fetch(`${API_URL}/admin/login`, {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to log in");
+            }
+
+            navigate("/admin", { replace: true });
+        } catch (loginError) {
+            setError(loginError.message || "Unable to connect to the server");
+        } finally {
+            setLoading(false);
         }
-
-        console.log({
-            email,
-            password
-        });
-
-        alert("Login form submitted!");
     };
 
     return (
@@ -87,11 +105,13 @@ function AdminLogin() {
                         </a>
                     </div>
 
-                    <button type="submit" style={styles.button}>
-                        Login to Dashboard
+                    <button type="submit" style={styles.button} disabled={loading}>
+                        {loading ? "Logging in..." : "Login to Dashboard"}
                     </button>
 
                 </form>
+
+                {error && <p role="alert" style={styles.error}>{error}</p>}
 
                 <p style={styles.footer}>
                     © 2026 Admin Dashboard. All Rights Reserved.
@@ -184,6 +204,12 @@ const styles = {
         cursor: "pointer",
         fontSize: "15px",
         fontWeight: "bold"
+    },
+
+    error: {
+        color: "#b91c1c",
+        fontSize: "13px",
+        marginTop: "15px"
     },
 
     footer: {
